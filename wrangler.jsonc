@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "deepseek-chat",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2024-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./app/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "html_handling": "none",
+    // 只让 API / 工具 / 管理台 / 分享页进 Worker，其余全部交给静态资源
+    "run_worker_first": ["/api/*", "/anthropic/*", "/v1/tools/*", "/models", "/admin", "/admin/*", "/share", "/share.html"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CONFIG_KV",
+      "id": "6555762b7026422dbb7ac93f0b703f33"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "NEXTAI_DB",
+      "database_name": "nextai-db",
+      "database_id": "23d35a6c-b27e-42c3-9f77-034869814739"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

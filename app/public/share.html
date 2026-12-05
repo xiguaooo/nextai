@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>分享的对话</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --panel: #f6f7f9;
+        --line: #e4e7ec;
+        --text: #1f2328;
+        --muted: #6b7280;
+        --accent: #4d6bfe;
+        font-synthesis: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1218;
+          --panel: #171b23;
+          --line: #262c38;
+          --text: #e7ecf3;
+          --muted: #98a2b3;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.7 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+      header {
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+      header .sub { color: var(--muted); font-size: 12px; }
+      main { max-width: 820px; margin: 0 auto; padding: 24px 20px 64px; }
+      .msg { margin-bottom: 22px; }
+      .role { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .bubble {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 16px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .msg.assistant .bubble { background: transparent; border: none; padding: 0; }
+      .cite { color: var(--muted); font-size: 12px; margin-top: 8px; }
+      .cite a { color: var(--accent); }
+      .empty { color: var(--muted); text-align: center; padding: 64px 0; }
+      a.home { color: var(--accent); text-decoration: none; }
+      code { background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 id="title">分享的对话</h1>
+        <div class="sub" id="subtitle">只读快照</div>
+      </div>
+      <a class="home" href="/">打开聊天</a>
+    </header>
+    <main id="content"><div class="empty">正在加载...</div></main>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const id = params.get('id') || ''
+      const content = document.getElementById('content')
+      const escapeHtml = (value) =>
+        String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+      fetch(`/api/share/${encodeURIComponent(id)}`)
+        .then((response) => response.json().then((body) => ({ ok: response.ok, body })))
+        .then(({ ok, body }) => {
+          if (!ok || !body.conversation) {
+            content.innerHTML = `<div class="empty">${escapeHtml(body?.error?.message || '分享不存在或已过期')}</div>`
+            return
+          }
+          const conv = body.conversation
+          document.title = conv.title || '分享的对话'
+          document.getElementById('title').textContent = conv.title || '分享的对话'
+          const date = conv.sharedAt ? new Date(conv.sharedAt).toLocaleString() : ''
+          document.getElementById('subtitle').textContent = date ? `只读快照 · ${date}` : '只读快照'
+          if (!conv.messages.length) {
+            content.innerHTML = '<div class="empty">这个对话没有内容</div>'
+            return
+          }
+          content.innerHTML = conv.messages
+            .map((message) => {
+              const sources = Array.isArray(message.sources) && message.sources.length
+                ? `<div class="cite">来源：${message.sources
+                    .map((source) => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noreferrer">${escapeHtml(source.title || source.url)}</a>`)
+                    .join(' · ')}</div>`
+                : ''
+              return `<div class="msg ${message.role === 'assistant' ? 'assistant' : 'user'}">
+                <div class="role">${message.role === 'assistant' ? '助手' : '你'}</div>
+                <div class="bubble">${escapeHtml(message.content || '')}</div>
+                ${sources}
+              </div>`
+            })
+            .join('')
+        })
+        .catch(() => {
+          content.innerHTML = '<div class="empty">加载失败，请稍后再试</div>'
+        })
+    </script>
+  </body>
+</html>

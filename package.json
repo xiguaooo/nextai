@@ -1,0 +1,26 @@
+{
+  "name": "deepseek-worker-chat",
+  "version": "0.1.0",
+  "description": "DeepSeek chat demo on a single Cloudflare Worker + static assets, with hosted keys, multi-provider routing, admin console, cloud sync and sharing.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n app,worker -c cyan,magenta \"pnpm --dir app dev\" \"wrangler dev\"",
+    "build": "pnpm --dir app build",
+    "build:app": "pnpm --dir app build",
+    "deploy": "pnpm build && wrangler deploy",
+    "d1:migrate:local": "wrangler d1 migrations apply nextai-db --local",
+    "d1:migrate:remote": "wrangler d1 migrations apply nextai-db --remote",
+    "check": "tsc -p worker/tsconfig.json && pnpm --dir app type",
+    "type:worker": "tsc -p worker/tsconfig.json",
+    "type:app": "pnpm --dir app type",
+    "lint": "pnpm --dir app lint"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.0.0"
+  }
+}
